@@ -1,19 +1,31 @@
 """Glass for a pywebview window (Microsoft Edge WebView2 inside a .NET form)."""
 
+import logging
 from ctypes import wintypes
+from threading import Event, Thread
 
 import webview
 
-from frostpane import glass
+from frostpane import dwm, glass
+from frostpane.behind import ColorBehind
 from frostpane.frame import remove_title_bar, user32
 
+log = logging.getLogger(__name__)
+
 SWP_NOMOVE_NOZORDER_NOACTIVATE = 0x0016
+SECONDS = 2  # between two readings. As long as the fade in frostpane.css
+
+# Used by frostpane.css, for as long as the page has this class.
+SHOW_COLOR = """{ const root = document.documentElement
+root.style.setProperty('--frost-behind', '%s'); root.classList.add('frost-live') }"""
+FORGET_COLOR = "document.documentElement.classList.remove('frost-live')"
 
 
 class Glass:
     """Make it before webview.start(). change() and off() work from any thread.
 
-    `light` and `dark` are the window's solid colours, for when the glass is off.
+    `light` and `dark` are the window's solid colours, for when the glass is off. The
+    border then has Windows' own colour, unless you choose one.
     With title_bar=False the page draws its own, and `app-region: drag` in its CSS moves
     the window. That needs a page loaded from a url, not from html text.
     """
@@ -26,11 +38,15 @@ class Glass:
         title_bar: bool = True,
         light: str = "#f3f3f3",
         dark: str = "#202020",
+        light_border: str | None = None,
+        dark_border: str | None = None,
     ) -> None:
         self._window = window
         self._blur, self._on, self._title_bar = blur, on, title_bar
-        self._light, self._dark = light, dark
+        self._light, self._dark = (light, light_border), (dark, dark_border)
         self._glass: glass.Glass | None = None
+        self._behind: ColorBehind | None = None  # only while following the background
+        self._stop = Event()
         window.events.before_show += self._start
 
     def change(self, blur: int) -> None:
@@ -38,8 +54,38 @@ class Glass:
         self._repaint()
 
     def off(self) -> None:
+        self.follow_background(False)
         self._on = False
         self._repaint()
+
+    def follow_background(self, on: bool) -> None:
+        """Give the page the average colour of what is behind the window, and keep it up to date.
+
+        Call it once the window is open. The page needs frostpane.css. While this is on, the
+        window doesn't appear in screenshots or screen sharing.
+        """
+        if on == (self._behind is not None):
+            return
+        if on:
+            self._behind = ColorBehind(self._window.native.Handle.ToInt64())
+            self._stop = Event()
+            Thread(target=self._follow, args=(self._behind, self._stop), daemon=True).start()
+        else:
+            behind, self._behind = self._behind, None  # before the thread wakes up and looks
+            behind.stop()
+            self._stop.set()
+
+    def _follow(self, behind: ColorBehind, stop: Event) -> None:
+        try:
+            while not stop.is_set():
+                if color := behind.read():
+                    self._window.run_js(SHOW_COLOR % color)  # each time, for a page that reloaded
+                stop.wait(SECONDS)
+            # Unless the window has closed, or it was switched on again already.
+            if self._behind is None and not self._window.events.closed.is_set():
+                self._window.run_js(FORGET_COLOR)
+        except Exception:  # such as a window that closed at this moment
+            log.debug("Stopped following the background", exc_info=True)
 
     def _start(self) -> None:
         from Microsoft.Win32 import SystemEvents  # .NET, only available once pywebview has started
@@ -57,6 +103,7 @@ class Glass:
         def on_closed(sender, event) -> None:
             SystemEvents.UserPreferenceChanged -= on_preference
             self._glass = None
+            self.follow_background(False)
 
         SystemEvents.UserPreferenceChanged += on_preference
         form.FormClosed += on_closed
@@ -90,7 +137,12 @@ class Glass:
         else:
             if self._glass:
                 self._glass.off()
-            color = self._dark if form.is_dark_theme() else self._light
+            color, border = self._dark if form.is_dark_theme() else self._light
+            hwnd = form.Handle.ToInt64()
+            number = dwm.to_colorref(border) if border else dwm.DEFAULT_COLOR
+            dwm.set_attribute(hwnd, dwm.BORDER_COLOR, number)
+            if not self._title_bar:  # pywebview turns on Mica in dark mode, for the title bar
+                dwm.set_attribute(hwnd, dwm.BACKDROP, dwm.SOLID)
             form.BackColor = ColorTranslator.FromHtml(color)
             form.webview.DefaultBackgroundColor = form.BackColor
 

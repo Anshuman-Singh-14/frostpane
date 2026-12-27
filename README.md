@@ -22,13 +22,14 @@ anything in between, and you add your own colours on top.
 | `frostpane.tkinter.Glass(root, blur)` | Tkinter apps | Nothing else |
 | `frostpane.remove_title_bar(hwnd)` | An app that draws its own title bar | Nothing else |
 | `frostpane.pywebview.Glass(window, blur)` | [pywebview](https://pywebview.flowrl.com) apps | pywebview |
+| `frostpane.ColorBehind(hwnd)` | The colour behind any of your windows | Nothing else |
 | `frostpane.Glass(hwnd, blur)` | Other toolkits, see [below](#other-toolkits) | Nothing else |
 | [`frostpane.css`](src/frostpane/frostpane.css) | The look of a page, in any browser | Nothing, not even Python |
 
 ## Install
 
 ```
-pip install "frostpane @ git+https://github.com/Anshuman-Singh-14/frostpane@v0.1.0"
+pip install "frostpane @ git+https://github.com/Anshuman-Singh-14/frostpane@v0.2.0"
 ```
 
 It needs Windows 11 and Python 3.12 or newer. For pywebview, write `frostpane[pywebview] @ ...`.
@@ -57,8 +58,43 @@ webview.start()
 ```
 
 `change()` and `off()` work from any thread here. With `title_bar=False` your page draws the title
-bar, and `app-region: drag` in its CSS moves the window. `light` and `dark` set the window's solid
-colours, for when the glass is off.
+bar, and `app-region: drag` in its CSS moves the window. `light`, `dark`, `light_border`
+and `dark_border` set the window's solid colours, for when the glass is off.
+
+## Your own colour
+
+The whole look can follow one colour. Add `class="frost-color"` to `<html>` and set the colour, for
+example from an `<input type="color">`:
+
+```js
+document.documentElement.style.setProperty('--frost-color', '#00b894')
+```
+
+Very light or dark colours are adjusted as far as needed, so text stays readable. `--frost-accent` and
+`--frost-on-accent` are for your own buttons.
+
+## The colour behind the window
+
+An app can match whatever is behind it, and follow when that changes:
+
+```python
+glass.follow_background(True)  # pywebview, once the window is open. The page needs the CSS
+```
+
+It looks every 2 seconds, and the page fades to the new colour in small steps. For other toolkits,
+read the colour yourself and fade to it, as in the Tkinter example:
+
+```python
+behind = frostpane.ColorBehind(hwnd)
+print(behind.read())  # like "#c82828"
+behind.stop()
+```
+
+- **While it's on, the window doesn't appear in screenshots or screen sharing.** Otherwise it would
+  only read itself. Tell your users, and leave it off until they choose it.
+- It looks at a 32 by 32 pixel copy of the screen under the window, and keeps only the average.
+  Nothing is saved or sent.
+- Colourful places count more than grey ones. Windows in front of yours count too.
 
 ## Other toolkits
 

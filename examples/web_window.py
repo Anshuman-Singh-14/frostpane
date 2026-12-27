@@ -8,14 +8,15 @@ import frostpane
 from frostpane.pywebview import Glass
 
 window = webview.create_window(
-    "frostpane", str(Path(__file__).with_name("page.html")), width=640, height=480
+    "frostpane", str(Path(__file__).with_name("page.html")), width=640, height=560
 )
 glass = Glass(window, blur=70, title_bar=False)
 
 
-def change(on: bool, blur: int) -> None:
+def change(on: bool, blur: int, match: bool) -> None:
     if on:
         glass.change(blur)
+        glass.follow_background(match)
     else:
         glass.off()
 

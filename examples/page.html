@@ -17,6 +17,9 @@
   <label>Blur <input id="blur" type="range" value="70"></label>
   <label>Transparency <input id="transparency" type="range" value="40"></label>
   <label>Tint <input id="tint" type="range" value="30"></label>
+  <label>Colour <input id="color" type="color" value="#6ba6ff" style="justify-self: start"></label>
+  <label>Match behind <input id="match" type="checkbox" style="justify-self: start"></label>
+  <small>While this is on, the window doesn't appear in screenshots or screen sharing.</small>
 </main>
 <script>
   const root = document.documentElement
@@ -26,10 +29,16 @@
     root.style.setProperty('--frost-transparency', field('transparency').value + '%')
     root.style.setProperty('--frost-tint', field('tint').value / 100)
   }
-  const changeWindow = () => pywebview.api.change(field('on').checked, Number(field('blur').value))
+  const changeWindow = () =>
+    pywebview.api.change(field('on').checked, Number(field('blur').value), field('match').checked)
   document.addEventListener('input', show)
   field('on').addEventListener('input', changeWindow)
   field('blur').addEventListener('input', changeWindow)
+  field('match').addEventListener('input', changeWindow)
+  field('color').addEventListener('input', () => {
+    root.classList.add('frost-color')
+    root.style.setProperty('--frost-color', field('color').value)
+  })
   field('close').addEventListener('click', () => pywebview.api.close())
 </script>
 </html>

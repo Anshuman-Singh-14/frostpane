@@ -22,11 +22,16 @@ class BlurBehind(ctypes.Structure):
                 ("region", wintypes.HRGN), ("maximized", wintypes.BOOL)]  # fmt: skip
 
 
-def set_attribute(hwnd: int, attribute: int, value: int) -> None:
+def set_attribute(hwnd: int, attribute: int, value: int) -> bool:
+    """False if this version of Windows doesn't know the attribute."""
     number = wintypes.DWORD(value)
-    dwmapi.DwmSetWindowAttribute(
-        wintypes.HWND(hwnd), attribute, ctypes.byref(number), ctypes.sizeof(number)
-    )
+    try:
+        dwmapi.DwmSetWindowAttribute(
+            wintypes.HWND(hwnd), attribute, ctypes.byref(number), ctypes.sizeof(number)
+        )
+    except OSError:
+        return False
+    return True
 
 
 def set_clear(hwnd: int, on: bool) -> None:
@@ -42,3 +47,8 @@ def set_clear(hwnd: int, on: bool) -> None:
     finally:
         if region:
             gdi32.DeleteObject(region)
+
+
+def to_colorref(color: str) -> int:
+    """Windows stores colours backwards: "#112233" becomes 0x332211."""
+    return int.from_bytes(bytes.fromhex(color[1:]), "little")

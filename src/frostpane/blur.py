@@ -83,7 +83,8 @@ class BlurLayer:
     """Create and change it on the window's own thread. Raises OSError if Windows can't."""
 
     def __init__(self, hwnd: int) -> None:
-        set_attribute(hwnd, USE_HOST_BACKDROP, True)
+        if not set_attribute(hwnd, USE_HOST_BACKDROP, True):
+            raise OSError("This version of Windows can't blur what is behind a window")
         _prepare_thread()
         self._compositor = _create_compositor()
 
