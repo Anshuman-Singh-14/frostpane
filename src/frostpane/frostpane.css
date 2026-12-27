@@ -1,0 +1,46 @@
+/* The glass look for a web page. It works in any browser and needs no other files.
+
+   Put class="frost" on <html>, and class="frost-pane" on each card. Without "frost", everything
+   is solid. Change the look with these variables, in your own :root rule. */
+:where(:root) {
+  color-scheme: light dark;
+  --frost-base: light-dark(#f3f3f3, #202020);   /* the window's colour */
+  --frost-text: light-dark(#1b1b1b, #f5f5f5);
+  --frost-accent: light-dark(#2b6cd6, #6ba6ff); /* the tint */
+  --frost-glow: light-dark(#19a3a3, #4fe0d0);   /* a second colour in the corner */
+  --frost-transparency: 40%;                    /* 0% is solid, 100% is clear */
+  --frost-tint: 0.3;                            /* 0 to 1 */
+  --frost-radius: 16px;
+}
+
+:where(:root) { background: var(--frost-base); color: var(--frost-text); }
+:root.frost { background: color-mix(in srgb, var(--frost-base) calc(100% - var(--frost-transparency)), transparent); }
+
+/* The tint, over the whole window. */
+.frost body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--frost-tint);
+  background:
+    radial-gradient(circle at 8% 30%, color-mix(in srgb, var(--frost-accent) 60%, transparent), transparent 55%),
+    radial-gradient(circle at 95% 95%, color-mix(in srgb, var(--frost-glow) 55%, transparent), transparent 50%),
+    color-mix(in srgb, var(--frost-accent) 45%, transparent);
+}
+
+:where(.frost-pane) {
+  background: light-dark(#ffffff, #2b2b2b);
+  border: 1px solid light-dark(#0000001c, #ffffff1f);
+  border-radius: var(--frost-radius);
+}
+
+/* A pane of glass: barely filled, brighter where light would catch it. */
+.frost .frost-pane {
+  --edge: light-dark(#ffffffd9, #ffffff42);
+  background: linear-gradient(135deg, light-dark(#ffffff70, #ffffff12), light-dark(#ffffff2e, #ffffff05) 60%);
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 0 var(--edge), 0 8px 24px light-dark(#00000012, #00000029);
+  backdrop-filter: blur(24px) saturate(1.5);
+}

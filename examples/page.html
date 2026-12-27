@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" class="frost">
+<meta charset="utf-8">
+<title>frostpane</title>
+<style>
+  body { margin: 0; font: 16px/1.5 'Segoe UI Variable Text', 'Segoe UI', sans-serif; user-select: none; }
+  header { display: flex; justify-content: space-between; align-items: center; height: 40px; padding-left: 16px; app-region: drag; }
+  header button { width: 46px; height: 100%; border: 0; background: none; color: inherit; font-size: 16px; app-region: no-drag; }
+  header button:hover { background: #e81123; color: white; }
+  main { display: grid; gap: 14px; margin: 24px; padding: 20px 24px; }
+  label { display: grid; grid-template-columns: 8em 1fr; align-items: center; }
+  input { accent-color: var(--frost-accent); }
+</style>
+<header>frostpane <button id="close" aria-label="Close">✕</button></header>
+<main class="frost-pane">
+  <label>Glass <input id="on" type="checkbox" checked style="justify-self: start"></label>
+  <label>Blur <input id="blur" type="range" value="70"></label>
+  <label>Transparency <input id="transparency" type="range" value="40"></label>
+  <label>Tint <input id="tint" type="range" value="30"></label>
+</main>
+<script>
+  const root = document.documentElement
+  const field = (id) => document.getElementById(id)
+  function show() {
+    root.classList.toggle('frost', field('on').checked)
+    root.style.setProperty('--frost-transparency', field('transparency').value + '%')
+    root.style.setProperty('--frost-tint', field('tint').value / 100)
+  }
+  const changeWindow = () => pywebview.api.change(field('on').checked, Number(field('blur').value))
+  document.addEventListener('input', show)
+  field('on').addEventListener('input', changeWindow)
+  field('blur').addEventListener('input', changeWindow)
+  field('close').addEventListener('click', () => pywebview.api.close())
+</script>
+</html>
